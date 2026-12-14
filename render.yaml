@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: render-sample
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: GREETING
+        value: Hello from Render

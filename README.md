@@ -1,48 +1,54 @@
 # render-sample
 
-A tiny Node web app (no dependencies) for practising pushing to GitHub and deploying on Render.
+A tiny FastAPI app for practising pushing to GitHub and deploying on Render.
 
-- `GET /` – plain HTML page showing the greeting, start time, Node version and deployed commit
+- `GET /` – plain HTML page showing the greeting, start time, Python version and deployed commit
 - `GET /health` – JSON `{ "status": "ok" }`, used by Render's health check
+- `GET /docs` – FastAPI's automatic API docs
 
 ## Run locally
 
 ```powershell
-npm start
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --reload
 ```
 
-Open http://localhost:3000. Set a different greeting with:
+Open http://localhost:8000. Set a different greeting with:
 
 ```powershell
-$env:GREETING = "Hi there"; npm start
+$env:GREETING = "Hi there"; uvicorn main:app --reload
 ```
 
 ## Deploy on Render
 
+`.python-version` pins Python 3.13 (Render otherwise picks its newest default).
+
 ### Option A – Blueprint (uses `render.yaml`)
 
 1. Sign in at https://dashboard.render.com with GitHub.
-2. **New → Blueprint**, pick this repository (grant Render access to it if asked).
-3. Render reads `render.yaml` and proposes one free web service, `render-sample`. Click **Apply**.
+2. **New → Blueprint**, pick this repository.
+3. Render reads `render.yaml` and proposes one free web service. Click **Apply**.
 
-### Option B – Manual web service
+### Option B – Web service settings (new or existing service)
 
-1. **New → Web Service → Build and deploy from a Git repository**, pick this repo.
-2. Settings:
-   - Language / Runtime: **Node**
-   - Branch: `main`
-   - Build command: `npm install`
-   - Start command: `npm start`
-   - Instance type: **Free**
-3. **Environment** → add `GREETING` = `Hello from Render` (optional).
-4. **Advanced → Health Check Path**: `/health`.
-5. **Create Web Service**.
+Under the service's **Settings**:
 
-Render sets `PORT` itself; the app reads it, so don't set it by hand.
+- Language: **Python 3**
+- Branch: `main`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Health Check Path: `/health`
+- Instance type: **Free**
 
-### After the first deploy
+Optional: **Environment** → add `GREETING` = `Hello from Render`.
 
-- Your URL is `https://render-sample-xxxx.onrender.com` (shown at the top of the service page).
+Render sets `PORT` itself; don't set it by hand.
+
+### After the deploy
+
+- Your URL is `https://<service-name>.onrender.com` (shown at the top of the service page).
 - Every push to `main` triggers a new deploy (Auto-Deploy is on by default).
 - Free services sleep after ~15 minutes idle; the first request after that takes up to a minute.
-- Logs: the service's **Logs** tab. Change env vars under **Environment**; saving redeploys.
+- Logs: the service's **Logs** tab. Changing env vars under **Environment** redeploys.
